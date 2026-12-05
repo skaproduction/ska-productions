@@ -17,6 +17,7 @@ import {
   Poster,
   Reveal,
   SwipeDots,
+  fit,
   fmtDate,
   showYear,
   useLang,
@@ -492,7 +493,7 @@ function Shelf({ shows }: { shows: Show[] }) {
                   {s.gallery?.[0] && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={s.gallery[0].url}
+                      src={fit(s.gallery[0].url, 640)}
                       alt=""
                       loading="lazy"
                       className="absolute inset-0 h-full w-full scale-105 object-cover opacity-0 transition duration-700 group-hover:scale-100 group-hover:opacity-100"

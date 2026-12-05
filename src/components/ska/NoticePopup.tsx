@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { findBySlug, liveNotices, type Notice, type NoticeShow } from './data';
-import { Arrow, Layer, useLang } from './ui';
+import { Arrow, Layer, fit, useLang } from './ui';
 import { Player, duckMusic } from './Video';
 
 const HIDE = 'ska-news-hide'; // { [noticeId]: 'YYYY-MM-DD' } — "don't show again today"
@@ -46,7 +46,7 @@ export default function NoticePopup({ notices, shows = [] }: { notices?: Notice[
       try {
         sessionStorage.setItem(SHOWN, '1');
       } catch {}
-      setPhase(list.some((n) => n.kind === 'video') ? 'video' : 'news');
+      setPhase(list.some((n) => n.kind !== 'notice') ? 'video' : 'news');
     };
     // wait for the intro to finish; if it was skipped, show shortly after the page appears
     if ((window as { __skaIntroSeen?: number }).__skaIntroSeen) {
@@ -57,7 +57,12 @@ export default function NoticePopup({ notices, shows = [] }: { notices?: Notice[
     return () => window.removeEventListener('ska:intro-done', start);
   }, [notices]);
 
-  const videos = useMemo(() => items.filter((n) => n.kind === 'video' && n.video), [items]);
+  // what opens big first: videos, and posters (their own image or the related show's)
+  const posterOf = (n: Notice) => n.image || findBySlug(shows, n.show)?.poster;
+  const videos = useMemo(
+    () => items.filter((n) => (n.kind === 'video' && n.video) || (n.kind === 'poster' && (n.image || findBySlug(shows, n.show)?.poster))),
+    [items, shows],
+  );
   const texts = useMemo(() => items.filter((n) => n.kind === 'notice'), [items]);
 
   // music steps aside while the video pop-up is open
@@ -143,7 +148,17 @@ export default function NoticePopup({ notices, shows = [] }: { notices?: Notice[
                 ✕
               </button>
             </div>
-            <Player key={v.id} src={v.video!} autoplay title={t(v.title)} className="ska-pop shadow-[0_40px_120px_-30px_rgba(0,0,0,1)] ring-1 ring-white/10" />
+            {v.kind === 'poster' ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={v.id}
+                src={fit(posterOf(v)!, 1200)}
+                alt={t(v.title) || 'Poster'}
+                className="ska-pop mx-auto block max-h-[66vh] w-auto max-w-full rounded-2xl shadow-[0_40px_120px_-30px_rgba(0,0,0,1)] ring-1 ring-white/10"
+              />
+            ) : (
+              <Player key={v.id} src={v.video!} autoplay title={t(v.title)} className="ska-pop shadow-[0_40px_120px_-30px_rgba(0,0,0,1)] ring-1 ring-white/10" />
+            )}
             <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="min-w-0">
                 {t(v.title) && <h2 className="ska-display text-3xl leading-tight sm:text-4xl">{t(v.title)}</h2>}

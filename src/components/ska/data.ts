@@ -281,11 +281,14 @@ export type SiteSettings = {
 
 export type Notice = {
   id: string;
-  kind: 'video' | 'notice';
+  /** video / poster: shown big first; notice: in the NEWS card after */
+  kind: 'video' | 'poster' | 'notice';
   /** slug of the show it's about: adds "See the show" and, while on sale, "Buy tickets" */
   show?: string;
   title: L;
   body?: L;
+  /** kind "poster": an uploaded image; without one, the related show's poster is used */
+  image?: string;
   /** kind "video": an uploaded file's URL or a YouTube id */
   video?: string;
   link?: string;
@@ -304,7 +307,7 @@ export function youtubeId(v: string | undefined | null): string | null {
 }
 
 /** What the news pop-up needs to know about a show a notice is about. */
-export type NoticeShow = { slug: string; oldSlugs?: string[]; title: string; edition: string; ticketUrl?: string; past: boolean };
+export type NoticeShow = { slug: string; oldSlugs?: string[]; title: string; edition: string; poster?: string; ticketUrl?: string; past: boolean };
 
 /** Lowercase letters, digits and dashes only — the form a page address (slug) takes. */
 export const toSlug = (s: string) =>
@@ -342,7 +345,7 @@ export function videoSrc(v: string | undefined | null): { file: string } | { you
 
 /** Notices switched on and not past their last day (dates in Korean time). */
 export const liveNotices = (ns: Notice[] | undefined, today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' })) =>
-  (ns ?? []).filter((n) => n.on && (!n.until || n.until >= today) && (n.kind !== 'video' || n.video));
+  (ns ?? []).filter((n) => n.on && (!n.until || n.until >= today) && (n.kind !== 'video' || n.video) && (n.kind !== 'poster' || n.image || n.show));
 
 /** `off`: kept in the playlist but not played on the site. */
 export type Track = { id: string; url: string; title?: string; off?: boolean };

@@ -30,7 +30,8 @@ export const AUDIO_TYPES: Record<string, string> = { 'audio/mpeg': 'mp3', 'audio
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_AUDIO_BYTES = 15 * 1024 * 1024;
 export const VIDEO_TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/webm': 'webm', 'video/quicktime': 'mov' };
-export const MAX_VIDEO_BYTES = 200 * 1024 * 1024;
+// every play of an uploaded video is served from Blob, so keep them small (a 70 MB teaser used up the free transfer in two weeks)
+export const MAX_VIDEO_BYTES = 30 * 1024 * 1024;
 export const MEDIA_FILE_RE = /^[a-z0-9-]+\.(jpg|png|webp|mp3|m4a|mp4|webm|mov)$/;
 /** Blob pathname a browser upload may write to (checked before issuing an upload token). */
 export const BLOB_UPLOAD_PATH_RE = /^ska\/media\/[a-z0-9-]+\.(jpg|png|webp|mp3|m4a|mp4|webm|mov)$/;
@@ -367,8 +368,8 @@ export function saveSettings(raw: unknown) {
       await writeFile(SETTINGS_FILE, json);
     }
     if (hasNotices) {
-      const kept = new Set((notices ?? []).map((n) => n.video));
-      for (const n of prev.notices ?? []) if (n.video && !kept.has(n.video)) await deleteImage(n.video);
+      const kept = new Set((notices ?? []).flatMap((n) => [n.video, n.image]));
+      for (const n of prev.notices ?? []) for (const f of [n.video, n.image]) if (f && !kept.has(f)) await deleteImage(f);
     }
     if (hasBgm) {
       const kept = new Set(tracks.map((t) => t.url));
@@ -391,7 +392,8 @@ function normalizeNotices(v: unknown): Notice[] {
       const until = typeof n?.until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.until) ? n.until : undefined;
       return {
         id: str(n?.id, 40, 'notice') || `n${i}-${randomBytes(3).toString('hex')}`,
-        kind: n?.kind === 'video' ? 'video' : 'notice',
+        kind: n?.kind === 'video' ? 'video' : n?.kind === 'poster' ? 'poster' : 'notice',
+        ...(media(n?.image) && { image: media(n?.image) }),
         ...(typeof n?.show === 'string' && /^[a-z0-9-]{1,80}$/.test(n.show) && { show: n.show }),
         title: loc(n?.title, 120, 'title'),
         ...((body.en || body.ko) && { body }),

@@ -105,7 +105,7 @@ async function uploadMedia(file: File, prefix: string, onProgress?: (pct: number
   const ext = EXT[type];
   if (!ext) throw new Error('type');
   const video = type.startsWith('video/');
-  if (file.size > (video ? 200 : type.startsWith('audio/') ? 15 : MAX_MB) * 1024 * 1024) throw new Error('size');
+  if (file.size > (video ? 30 : type.startsWith('audio/') ? 15 : MAX_MB) * 1024 * 1024) throw new Error('size');
   if (directUploads) {
     const safe = prefix.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 30) || 'file';
     const name = `${safe}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;

@@ -57,6 +57,17 @@ export function useLang() {
   return { lang, setLang, t };
 }
 
+/* ---------- images ---------- */
+
+const BLOB_URL = /^https:\/\/[a-z0-9]+\.public\.blob\.vercel-storage\.com\//;
+type Width = 96 | 128 | 256 | 640 | 828 | 1200 | 1920;
+/**
+ * A copy of an uploaded image resized to `w` px wide (WebP/AVIF, cached by Vercel's image service), for
+ * plain <img> tags. Originals are often multi-MB PNGs; sending them as is used up the Blob transfer.
+ * Files on the local dev server are left as they are.
+ */
+export const fit = (url: string, w: Width) => (BLOB_URL.test(url) ? `/_next/image?url=${encodeURIComponent(url)}&w=${w}&q=75` : url);
+
 /* ---------- overlays ---------- */
 
 /**

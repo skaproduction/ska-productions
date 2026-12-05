@@ -21,16 +21,9 @@ export function Player({ src, autoplay = false, title = 'Video', className = '' 
   return (
     <div className={`relative aspect-video w-full overflow-hidden rounded-2xl bg-black ${className}`}>
       {'file' in v ? (
-        <video
-          src={v.file}
-          title={title}
-          controls
-          playsInline
-          preload="metadata"
-          autoPlay={autoplay}
-          muted={autoplay}
-          className="absolute inset-0 h-full w-full object-contain"
-        />
+        // uploaded files are served from our storage, so they never start by themselves: nothing
+        // downloads until the visitor presses play (YouTube streams from YouTube and may autoplay)
+        <video src={v.file} title={title} controls playsInline preload="none" className="absolute inset-0 h-full w-full object-contain" />
       ) : (
         <iframe
           src={`https://www.youtube-nocookie.com/embed/${v.youtube}?${new URLSearchParams({ rel: '0', playsinline: '1', modestbranding: '1', ...(autoplay && { autoplay: '1', mute: '1' }) })}`}
@@ -49,7 +42,10 @@ export function VideoThumb({ src, className = '' }: { src: string; className?: s
   const v = videoSrc(src);
   if (!v) return null;
   return 'file' in v ? (
-    <video src={`${v.file}#t=0.5`} muted playsInline preload="metadata" className={`object-cover ${className}`} aria-hidden />
+    // no frame grab: that would download part of the video on every page view
+    <span aria-hidden className={`flex items-center justify-center bg-[radial-gradient(circle_at_30%_30%,#3a3a48,#0b0b10)] text-white/70 ${className}`}>
+      ▶
+    </span>
   ) : (
     // eslint-disable-next-line @next/next/no-img-element
     <img src={youtubeThumb(v.youtube)} alt="" className={`object-cover ${className}`} />
@@ -93,7 +89,7 @@ export function VideoModal({ src, title, onClose, accent = '#fff' }: { src: stri
 type Upload = (file: File, prefix: string, onProgress?: (pct: number) => void) => Promise<string>;
 
 const VIDEO_ACCEPT = 'video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm';
-const MAX_MB = 200;
+const MAX_MB = 30;
 
 /**
  * Admin input for a video: upload a file from the computer (click or drop), or paste a YouTube link.
@@ -164,7 +160,7 @@ export function VideoField({ value, onChange, upload, prefix, onError }: { value
               <>
                 <span className="text-lg">⬆</span>
                 {t({ en: 'Upload video', ko: '영상 올리기' })}
-                <span className="text-[11px] text-white/35">{t({ en: 'MP4 · MOV · WebM, up to 200 MB — click or drop', ko: 'MP4 · MOV · WebM, 200MB까지 — 클릭 또는 끌어다 놓기' })}</span>
+                <span className="text-[11px] text-white/35">{t({ en: 'MP4 · MOV · WebM, up to 30 MB — click or drop. YouTube links are free to play; uploads count toward storage traffic.', ko: 'MP4 · MOV · WebM, 30MB까지 — 클릭 또는 끌어다 놓기. 유튜브 링크는 무료로 재생되고, 올린 영상은 재생할 때마다 사용량이 나가요.' })}</span>
               </>
             )}
           </button>

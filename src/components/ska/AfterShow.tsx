@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Brand, Photo } from './data';
-import { Layer, useLang } from './ui';
+import { Layer, fit, useLang } from './ui';
 
 /** After-show photo wall: masonry grid that opens into a swipeable lightbox. */
 export default function AfterShow({ photos, brand }: { photos: Photo[]; brand: Brand }) {
@@ -33,7 +33,7 @@ export default function AfterShow({ photos, brand }: { photos: Photo[]; brand: B
             aria-label={p.caption || `Photo ${i + 1}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt={p.caption ?? ''} loading="lazy" className="w-full transition duration-700 group-hover:scale-105" />
+            <img src={fit(p.url, 640)} alt={p.caption ?? ''} loading="lazy" className="w-full transition duration-700 group-hover:scale-105" />
             <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 transition group-hover:opacity-100" />
             {p.caption && (
               <span className="absolute inset-x-3 bottom-3 translate-y-2 text-left text-xs text-white opacity-0 transition group-hover:translate-y-0 group-hover:opacity-100">
@@ -133,7 +133,7 @@ export function Lightbox({
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           key={photo.id}
-          src={photo.url}
+          src={fit(photo.url, 1920)}
           alt={photo.caption ?? ''}
           draggable={false}
           className="max-h-full max-w-full animate-[ska-in_.35s_ease] rounded-lg object-contain shadow-2xl"
@@ -171,7 +171,7 @@ export function Lightbox({
             aria-label={`Photo ${i + 1}`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={p.url} alt="" className="h-full w-full object-cover" />
+            <img src={fit(p.url, 128)} alt="" loading="lazy" className="h-full w-full object-cover" />
           </button>
         ))}
       </div>

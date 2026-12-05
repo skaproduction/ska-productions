@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Brand, Show, Zone } from './data';
-import { useLang } from './ui';
+import { fit, useLang } from './ui';
 
 /** Seat Map tab: the uploaded venue map with zone pins, or a generic layout when there is none. */
 export default function SeatMap({ show, brand }: { show: Show; brand: Brand }) {
@@ -200,7 +200,7 @@ function ZoomMap({
           style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, transitionDuration: drag.current ? '0ms' : undefined }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt="Seat map" draggable={false} className="block w-full select-none" />
+          <img src={fit(image, 1920)} alt="Seat map" draggable={false} className="block w-full select-none" />
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
             {zones.map((z) => {
               if (!z.shape) return null;

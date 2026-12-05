@@ -7,7 +7,7 @@ import { artistDay, brandById, showDays, type Brand, type L, type Photo, type Sh
 import AfterShow, { Lightbox } from './AfterShow';
 import SeatMap from './SeatMap';
 import { Player, VideoModal, VideoThumb } from './Video';
-import { Arrow, Countdown, Layer, Magnetic, Poster, Reveal, Tilt, fmtDate, locale, useLang } from './ui';
+import { Arrow, Countdown, Layer, Magnetic, Poster, Reveal, Tilt, fit, fmtDate, locale, useLang } from './ui';
 
 const AFTER_SHOW = { id: 'aftershow', label: { en: 'After Show', ko: 'After Show' } };
 
@@ -128,7 +128,7 @@ export default function ShowDetail({ show, past }: { show: Show; past: boolean }
                   <span className="flex -space-x-3">
                     {photos.slice(0, 4).map((p) => (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img key={p.id} src={p.url} alt="" className="h-12 w-12 rounded-full border-2 border-[#07070a] object-cover transition group-hover:-translate-y-1" />
+                      <img key={p.id} src={fit(p.url, 96)} alt="" className="h-12 w-12 rounded-full border-2 border-[#07070a] object-cover transition group-hover:-translate-y-1" />
                     ))}
                   </span>
                   <span className="text-sm">
@@ -367,7 +367,7 @@ function Lineup({ show, brand, past }: { show: Show; brand: Brand; past: boolean
                 >
                   {a.photo ? (
                     <>
-                      <Image src={a.photo} alt={a.name} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" unoptimized />
+                      <Image src={a.photo} alt={a.name} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover" unoptimized={a.photo.startsWith('/api/')} />
                       <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent" />
                     </>
                   ) : (
@@ -430,7 +430,7 @@ function TimetableImages({ images, brand }: { images: Photo[]; brand: Brand }) {
         aria-label={t({ en: 'View full screen', ko: '전체 화면으로 보기' })}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img.url} alt={img.caption ?? 'Timetable'} className="mx-auto block max-h-[80vh] w-auto max-w-full" />
+        <img src={fit(img.url, 1920)} alt={img.caption ?? 'Timetable'} className="mx-auto block max-h-[80vh] w-auto max-w-full" />
         <span className="absolute right-3 top-3 rounded-full bg-black/70 px-3 py-1.5 text-xs text-white opacity-0 backdrop-blur transition group-hover:opacity-100">
           ⤢ {t({ en: 'Full screen', ko: '크게 보기' })}
         </span>

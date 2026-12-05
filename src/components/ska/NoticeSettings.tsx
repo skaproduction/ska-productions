@@ -1,9 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { findBySlug, isPast, videoSrc, type L, type Notice, type Show, type SiteSettings } from './data';
-import { useLang } from './ui';
+import { fit, useLang } from './ui';
 import { VideoField } from './Video';
 
 const MAX = 12;
@@ -40,6 +40,8 @@ export default function NoticeSettings({ settings, shows, upload, onToast }: { s
     });
 
   const save = async () => {
+    if (list.some((n) => n.kind === 'poster' && !n.image && !findBySlug(shows, n.show)?.poster))
+      return onToast(t({ en: 'A poster notice needs an image — upload one or pick a show that has a poster.', ko: '포스터 공지에는 이미지가 필요해요. 올리거나, 포스터가 있는 공연을 골라주세요.' }));
     const bad = list.find((n) => n.kind === 'video' && !videoSrc(n.video));
     if (bad) return onToast(t({ en: 'A video notice needs a video — upload one or paste a YouTube link.', ko: '영상 공지에는 영상이 필요해요. 파일을 올리거나 유튜브 링크를 넣어주세요.' }));
     setBusy(true);
@@ -101,14 +103,14 @@ export default function NoticeSettings({ settings, shows, upload, onToast }: { s
               <div className="flex flex-wrap items-center gap-2">
                 <span className="w-6 font-mono text-xs text-white/35">{i + 1}</span>
                 <div className="flex rounded-full border border-white/15 p-0.5 text-xs">
-                  {(['video', 'notice'] as const).map((k) => (
+                  {(['poster', 'video', 'notice'] as const).map((k) => (
                     <button
                       key={k}
                       type="button"
                       onClick={() => update(n.id, { kind: k })}
                       className={`rounded-full px-3 py-1 font-semibold transition ${n.kind === k ? 'bg-white text-black' : 'text-white/60 hover:text-white'}`}
                     >
-                      {k === 'video' ? `▶ ${t({ en: 'Video', ko: '영상' })}` : `✎ ${t({ en: 'Notice', ko: '공지' })}`}
+                      {k === 'poster' ? `🖼 ${t({ en: 'Poster', ko: '포스터' })}` : k === 'video' ? `▶ ${t({ en: 'Video', ko: '영상' })}` : `✎ ${t({ en: 'Notice', ko: '공지' })}`}
                     </button>
                   ))}
                 </div>
@@ -138,6 +140,7 @@ export default function NoticeSettings({ settings, shows, upload, onToast }: { s
               </div>
 
               <div className="mt-4 grid gap-3">
+                {n.kind === 'poster' && <PosterPick notice={n} showPoster={findBySlug(shows, n.show)?.poster} onChange={(image) => update(n.id, { image })} upload={upload} onError={onToast} />}
                 {n.kind === 'video' && (
                   <VideoField value={n.video ?? ''} onChange={(v) => update(n.id, { video: v })} upload={upload} prefix={`news-${n.id}`} onError={onToast} />
                 )}
@@ -218,6 +221,9 @@ export default function NoticeSettings({ settings, shows, upload, onToast }: { s
       </ol>
 
       <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={() => add('poster')} disabled={list.length >= MAX} className="ska-btn ska-btn-chrome !py-2 !text-xs disabled:opacity-40">
+          + 🖼 {t({ en: 'Add poster', ko: '포스터 추가' })}
+        </button>
         <button type="button" onClick={() => add('video')} disabled={list.length >= MAX} className="ska-btn ska-btn-ghost !py-2 !text-xs disabled:opacity-40">
           + ▶ {t({ en: 'Add video', ko: '영상 추가' })}
         </button>
@@ -238,6 +244,70 @@ export default function NoticeSettings({ settings, shows, upload, onToast }: { s
         </div>
       )}
     </section>
+  );
+}
+
+/** Image for a poster notice: upload one, or leave it empty to use the related show's poster. */
+function PosterPick({
+  notice,
+  showPoster,
+  onChange,
+  upload,
+  onError,
+}: {
+  notice: Notice;
+  showPoster?: string;
+  onChange: (url?: string) => void;
+  upload: Upload;
+  onError: (m: string) => void;
+}) {
+  const { t } = useLang();
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const src = notice.image || showPoster;
+  const pick = async (file?: File) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return onError(t({ en: 'Use a JPG, PNG or WebP image.', ko: 'JPG, PNG, WebP 이미지만 가능해요.' }));
+    if (file.size > 10 * 1024 * 1024) return onError(t({ en: 'Max 10 MB.', ko: '최대 10MB까지예요.' }));
+    setBusy(true);
+    try {
+      onChange(await upload(file, `news-poster-${notice.id}`));
+    } catch {
+      onError(t({ en: 'Upload failed. Try again.', ko: '업로드에 실패했어요. 다시 시도해주세요.' }));
+    }
+    setBusy(false);
+  };
+  return (
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+      <div className="flex h-36 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-white/10 bg-black/40 text-[11px] text-white/40">
+        {src ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={fit(src, 256)} alt="" className="h-full w-full object-cover" />
+        ) : (
+          t({ en: 'No image', ko: '이미지 없음' })
+        )}
+      </div>
+      <div className="flex flex-col gap-2">
+        <p className="text-xs text-white/50">
+          {notice.image
+            ? t({ en: 'Using the image you uploaded.', ko: '직접 올린 이미지를 써요.' })
+            : showPoster
+              ? t({ en: 'Using the related show’s poster. Upload one to use a different image.', ko: '관련 공연의 포스터를 그대로 써요. 다른 이미지를 쓰려면 올려주세요.' })
+              : t({ en: 'Pick a related show below to use its poster, or upload an image.', ko: '아래에서 관련 공연을 고르면 그 포스터를 써요. 또는 이미지를 올려주세요.' })}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => input.current?.click()} disabled={busy} className="ska-btn ska-btn-ghost !py-2 !text-xs">
+            {busy ? t({ en: 'Uploading…', ko: '업로드 중…' }) : notice.image ? t({ en: 'Replace image', ko: '이미지 교체' }) : t({ en: 'Upload image', ko: '이미지 올리기' })}
+          </button>
+          {notice.image && (
+            <button type="button" onClick={() => onChange(undefined)} className="ska-btn ska-btn-ghost !py-2 !text-xs text-red-300">
+              {t({ en: 'Use show poster', ko: '공연 포스터로 되돌리기' })}
+            </button>
+          )}
+        </div>
+      </div>
+      <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ''))} />
+    </div>
   );
 }
 
